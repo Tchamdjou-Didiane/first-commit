@@ -48,8 +48,8 @@ def create_app() -> Flask:
         return "🟥 Erreur interne", 500
 
     with app.app_context():
-     db.create_all()
-    _ensure_sqlite_schema(app)
+        db.create_all()
+        _ensure_sqlite_schema(app)
 
     return app
 
