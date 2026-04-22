@@ -1,0 +1,183 @@
+/* ========================
+   COULEURS PRINCIPALES
+   ======================== */
+:root {
+    --primary-color: #0056b3; /* Bleu foncé */
+    --primary-hover: #007bff; /* Bleu clair */
+    --text-color: #ffffff; /* Texte blanc */
+    --bg-color: #f8f9fa; /* Arrière-plan clair */
+}
+
+/* ========================
+   CONTEXTE GLOBAL
+   ======================== */
+body {
+    font-family: 'Segoe UI', sans-serif;
+    color: var(--text-color);
+    background-color: var(--bg-color);
+    background-image: url('/static/image/background.jpg.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    min-height: 100vh;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6); /* Opacité augmentée pour plus de transparence */
+    z-index: -1;
+}
+
+/* Bootstrap met souvent un fond sur .bg-light */
+.bg-light {
+    background-color: transparent !important;
+}
+
+/* ========================
+   BOUTONS
+   ======================== */
+.btn {
+    border-radius: 0.5rem;
+    transition: all 0.3s ease;
+}
+
+.btn-primary {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.btn-primary:hover {
+    background-color: var(--primary-hover);
+    border-color: var(--primary-hover);
+}
+
+/* ========================
+   CARDS
+   ======================== */
+.card {
+    border-radius: 0.75rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+.card-body {
+    padding: 1.5rem;
+}
+
+/* ========================
+   FORMULAIRES
+   ======================== */
+.form-control {
+    border-radius: 0.5rem;
+    border: 1px solid #ced4da;
+    transition: border-color 0.3s ease;
+}
+
+.form-control:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(0, 86, 179, 0.25);
+}
+
+/* ========================
+   ALERTES
+   ======================== */
+.alert {
+    border-radius: 0.5rem;
+    font-size: 0.9rem;
+}
+
+/* ========================
+   TABLEAU
+   ======================== */
+.table {
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* ========================
+   BANDEAU D'INFORMATION
+   ======================== */
+#alert-container {
+    z-index: 1000;
+}
+
+/* ========================
+   BOUTONS D'ACTION
+   ======================== */
+#btn-pointage, #btn-bio {
+    border-radius: 0.5rem;
+    font-weight: bold;
+}
+
+#btn-pointage {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+#btn-pointage:hover {
+    background-color: var(--primary-hover);
+    border-color: var(--primary-hover);
+}
+
+#btn-bio {
+    background-color: #6c757d;
+    border-color: #6c757d;
+}
+
+#btn-bio:hover {
+    background-color: #5a6268;
+    border-color: #5a6268;
+}
+
+/* ========================
+   MESSAGES DE STATUT
+   ======================== */
+#gps-status, #bio-status {
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    font-weight: bold;
+}
+
+#gps-status {
+    background-color: #007bff;
+    color: #ffffff;
+}
+
+#bio-status {
+    background-color: #007bff;
+    color: #ffffff;
+}
+
+/* ========================
+   TEXTE PRINCIPAL
+   ======================== */
+h1, h2, h3 {
+    color: var(--text-color);
+    font-weight: 600;
+}
+
+/* ========================
+   FICHIER D'IMAGE
+   ======================== */
+img {
+    border-radius: 0.5rem;
+}
+
+/* ========================
+   RESPONSIVE
+   ======================== */
+@media (max-width: 768px) {
+    .container {
+        width: 95%;
+    }
+}
+
+/* ========================
+   FONTS
+   ======================== */
+.font-weight-bold {
+    font-weight: bold;
+}

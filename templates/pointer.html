@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⏱️ Pointage</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@@webauthn/low-level@0.1.0/dist/index.min.js"></script>
+    <style>
+        .pointer-card { max-width: 600px; margin: 0 auto; }
+        .alert { margin-bottom: 1rem; }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container mt-5">
+        <div class="pointer-card card shadow">
+            <div class="card-body">
+                <h2 class="card-title text-center mb-4">⏱️ Pointage</h2>
+
+                <!-- Flash messages -->
+                {% with messages = get_flashed_messages() %}
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ 'danger' if 'erreur' in message.lower() else 'success' }} alert-dismissible fade show">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Informations utilisateur -->
+                <div class="mb-3">
+                    <p><strong>Email :</strong> {{ current_user.email }}</p>
+                    <p><strong>Statut :</strong> {{ "Admin" if current_user.is_admin else "Employé" }}</p>
+                </div>
+
+                <!-- Statut d'authentification -->
+                <div id="auth-status" class="mb-3 alert alert-info">
+                    🔐 Veuillez vous identifier biométriquement...
+                </div>
+
+                <!-- Statut GPS -->
+                <div id="gps-status" class="mb-3 alert alert-info" style="display: none;">
+                    🔍 Vérification de la géolocalisation...
+                </div>
+
+                <!-- Boutons -->
+                <div class="d-grid gap-2">
+                    <button id="btn-auth" class="btn btn-secondary">
+                        🔐 S'identifier biométriquement
+                    </button>
+                    <button id="btn-pointage" class="btn btn-primary" disabled style="display: none;">
+                        ⏱️ Pointage
+                    </button>
+                </div>
+
+                <!-- Résultat -->
+                <div id="result" class="mt-4 text-center"></div>
+
+                <!-- Script -->
+                <script>
+                    // ========================
+                    // CONFIGURATION
+                    // ========================
+                    const site = "{{ current_user.site_id }}" ? "{{ current_user.site.nom }}" : "Non assigné";
+                    const email = "{{ current_user.email }}";
+
+                    // ========================
+                    // GESTION DU GPS
+                    // ========================
+                    function askGpsPermission() {
+                        if (!navigator.geolocation) {
+                            document.getElementById('gps-status').innerHTML = '❌ GPS non disponible';
+                            return false;
+                        }
+
+                        navigator.geolocation.getCurrentPosition(
+                            (position) => {
+                                document.getElementById('gps-status').innerHTML = `✅ GPS activé : ${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`;
+                                document.getElementById('btn-pointage').disabled = false;
+                                // ✅ Envoyer le pointage
+                                sendPointage(position.coords.latitude, position.coords.longitude);
+                            },
+                            (err) => {
+                                document.getElementById('gps-status').innerHTML = `❌ GPS refusé ou indisponible: ${err.message}`;
+                                alert("Veuillez activer le GPS pour pouvoir pointer.");
+                            },
+                            { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+                        );
+                    }
+
+                    // ========================
+                    // IDENTIFICATION BIOMÉTRIQUE
+                    // ========================
+                    async function startWebAuthnLogin() {
+                        try {
+                            document.getElementById('auth-status').innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>🔐 Identification en cours...';
+                            document.getElementById('btn-auth').disabled = true;
+
+                            const response = await fetch('/webauthn/login_options?email=' + encodeURIComponent(email));
+                            const data = await response.json();
+
+                            if (data.error) {
+                                document.getElementById('auth-status').innerHTML = `❌ Erreur : ${data.error}`;
+                                document.getElementById('btn-auth').disabled = false;
+                                return;
+                            }
+
+                            const credential = await navigator.credentials.get({
+                                publicKey: data
+                            });
+
+                            // Identification réussie
+                            document.getElementById('auth-status').innerHTML = '✅ Identification biométrique réussie';
+                            document.getElementById('auth-status').className = 'mb-3 alert alert-success';
+                            
+                            // Afficher la section GPS et le bouton de pointage
+                            document.getElementById('gps-status').style.display = 'block';
+                            document.getElementById('btn-pointage').style.display = 'block';
+                            document.getElementById('btn-auth').style.display = 'none';
+                            
+                            // Démarrer la vérification GPS
+                            askGpsPermission();
+
+                        } catch (err) {
+                            document.getElementById('auth-status').innerHTML = `❌ Erreur d'identification : ${err.message}`;
+                            document.getElementById('btn-auth').disabled = false;
+                        }
+                    }
+
+                    // ========================
+                    // ENVOYER LE POINTAGE
+                    // ========================
+                    async function sendPointage(lat, lon) {
+                        try {
+                            const response = await fetch('/api/pointer', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({
+                                    latitude: lat,
+                                    longitude: lon
+                                })
+                            });
+
+                            const result = await response.json();
+
+                            if (result.success) {
+                                document.getElementById('result').innerHTML = `
+                                    <div class="alert alert-success">
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                        Pointage enregistré : ${result.message}
+                                        <br><strong>Site :</strong> ${result.site}
+                                        <br><strong>Heure :</strong> ${result.heure}
+                                        <br><strong>Statut :</strong> ${result.statut}
+                                    </div>
+                                `;
+                            } else {
+                                document.getElementById('result').innerHTML = `
+                                    <div class="alert alert-danger">
+                                        ❌ Erreur : ${result.error}
+                                    </div>
+                                `;
+                            }
+
+                        } catch (err) {
+                            document.getElementById('result').innerHTML = `
+                                <div class="alert alert-danger">
+                                    ❌ Erreur réseau : ${err.message}
+                                </div>
+                            `;
+                        }
+                    }
+
+
+                    // ========================
+                    // DÉMARRER L'APPLICATION
+                    // ========================
+                    document.addEventListener('DOMContentLoaded', () => {
+                        // ✅ Activer le bouton d'identification biométrique
+                        document.getElementById('btn-auth').addEventListener('click', () => {
+                            startWebAuthnLogin();
+                        });
+
+                        // ✅ Désactiver le pointage si GPS non activé
+                        document.getElementById('btn-pointage').disabled = true;
+                    });
+                </script>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

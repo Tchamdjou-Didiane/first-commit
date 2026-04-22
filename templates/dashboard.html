@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📊 Mon tableau de bord</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .dashboard-card { max-width: 900px; margin: 0 auto; }
+        .stat-card { text-align: center; }
+        .stat-number { font-size: 2.5rem; font-weight: bold; }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container mt-4">
+        <div class="dashboard-card card shadow">
+            <div class="card-body">
+                <h1 class="card-title text-center mb-4">📊 Mon tableau de bord</h1>
+
+                <!-- Flash messages -->
+                {% with messages = get_flashed_messages() %}
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ 'danger' if 'erreur' in message.lower() else 'success' }} alert-dismissible fade show">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Statistiques personnelles -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="card bg-primary text-white stat-card">
+                            <div class="card-body">
+                                <div class="stat-number">{{ total_pointages }}</div>
+                                <h6 class="card-title">Pointages</h6>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-success text-white stat-card">
+                            <div class="card-body">
+                                <div class="stat-number">{{ total_present }}</div>
+                                <h6 class="card-title">Présent</h6>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-danger text-white stat-card">
+                            <div class="card-body">
+                                <div class="stat-number">{{ total_retard }}</div>
+                                <h6 class="card-title">Retard</h6>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Derniers pointages -->
+                <div class="card">
+                    <div class="card-header">
+                        <strong>Derniers pointages</strong>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Heure</th>
+                                    <th>Statut</th>
+                                    <th>Site</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for pointage in recent_pointages %}
+                                <tr>
+                                    <td>{{ pointage.date.strftime('%d/%m/%Y') }}</td>
+                                    <td>{{ pointage.heure_arrivee.strftime('%H:%M') }}</td>
+                                    <td>
+                                        {% if pointage.statut == "Retard" %}
+                                            <span class="badge bg-danger">Retard</span>
+                                        {% elif pointage.statut == "Présent" %}
+                                            <span class="badge bg-success">Présent</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ pointage.statut }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ pointage.site.nom if pointage.site else "Inconnu" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Section biométrie -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <strong>🔐 Sécurité biométrique</strong>
+                    </div>
+                    <div class="card-body">
+                        <div id="bio-status" class="mb-3">
+                            {% if current_user.credential_id %}
+                                <div class="alert alert-success">
+                                    ✅ Biométrie déjà enregistrée
+                                </div>
+                                <button id="btn-re-register" class="btn btn-warning">
+                                    🔄 Réenregistrer la biométrie
+                                </button>
+                            {% else %}
+                                <div class="alert alert-info">
+                                    🔐 Aucune biométrie enregistrée
+                                </div>
+                                <button id="btn-register" class="btn btn-primary">
+                                    🔐 Enregistrer ma biométrie
+                                </button>
+                            {% endif %}
+                        </div>
+                        <div id="bio-result" class="mt-3"></div>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex justify-content-between">
+                    <a href="/pointer" class="btn btn-outline-primary">⏱️ Pointer</a>
+                    <a href="/export_excel" class="btn btn-outline-success">📥 Export Excel</a>
+                    <a href="/logout" class="btn btn-outline-danger">🗑️ Déconnexion</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@@webauthn/low-level@0.1.0/dist/index.min.js"></script>
+    <script>
+        // ========================
+        // ENREGISTREMENT BIOMÉTRIQUE
+        // ========================
+        async function registerBiometric() {
+            try {
+                document.getElementById('bio-result').innerHTML = '<div class="alert alert-info"><span class="spinner-border spinner-border-sm me-2"></span>🔐 Préparation de l\'enregistrement...</div>';
+                
+                // Obtenir les options d'enregistrement
+                const response = await fetch('/webauthn/register_options');
+                const options = await response.json();
+                
+                document.getElementById('bio-result').innerHTML = '<div class="alert alert-warning"><span class="spinner-border spinner-border-sm me-2"></span>👆 Veuillez scanner votre empreinte ou utiliser Face ID...</div>';
+                
+                // Créer la credential
+                const credential = await navigator.credentials.create({
+                    publicKey: options
+                });
+                
+                document.getElementById('bio-result').innerHTML = '<div class="alert alert-info"><span class="spinner-border spinner-border-sm me-2"></span>🔐 Vérification de l\'enregistrement...</div>';
+                
+                // Envoyer pour vérification
+                const verifyResponse = await fetch('/webauthn/register_verify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        id: credential.id,
+                        rawId: Array.from(new Uint8Array(credential.rawId)),
+                        response: {
+                            attestationObject: Array.from(new Uint8Array(credential.response.attestationObject)),
+                            clientDataJSON: Array.from(new Uint8Array(credential.response.clientDataJSON))
+                        },
+                        type: credential.type
+                    })
+                });
+                
+                const result = await verifyResponse.json();
+                
+                if (result.status === 'ok') {
+                    document.getElementById('bio-result').innerHTML = `
+                        <div class="alert alert-success">
+                            ✅ ${result.message}
+                            <br><small>Votre biométrie est maintenant enregistrée pour le pointage.</small>
+                        </div>
+                    `;
+                    // Recharger la page après 2 secondes pour mettre à jour l'interface
+                    setTimeout(() => location.reload(), 2000);
+                } else {
+                    document.getElementById('bio-result').innerHTML = `
+                        <div class="alert alert-danger">
+                            ❌ Erreur lors de l'enregistrement : ${result.error}
+                        </div>
+                    `;
+                }
+                
+            } catch (err) {
+                document.getElementById('bio-result').innerHTML = `
+                    <div class="alert alert-danger">
+                        ❌ Erreur : ${err.message}
+                        <br><small>Assurez-vous que votre appareil supporte l'authentification biométrique.</small>
+                    </div>
+                `;
+            }
+        }
+        
+        // ========================
+        // ÉCOUTEURS D'ÉVÉNEMENTS
+        // ========================
+        document.addEventListener('DOMContentLoaded', () => {
+            const btnRegister = document.getElementById('btn-register');
+            const btnReRegister = document.getElementById('btn-re-register');
+            
+            if (btnRegister) {
+                btnRegister.addEventListener('click', registerBiometric);
+            }
+            
+            if (btnReRegister) {
+                btnReRegister.addEventListener('click', registerBiometric);
+            }
+        });
+    </script>
+</body>
+</html>
+
