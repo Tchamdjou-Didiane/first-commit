@@ -1,9 +1,12 @@
+# with app.app_context():
+#     db.create_all()
+#     _ensure_sqlite_schema(app)
 from flask import Flask
 
 from config import Config
 from extensions import db, login_manager
 
-
+print("APP STARTING...")
 def create_app() -> Flask:
     app = Flask(__name__)
     app.config.from_object(Config)
@@ -45,8 +48,8 @@ def create_app() -> Flask:
         return "🟥 Erreur interne", 500
 
     with app.app_context():
-        db.create_all()
-        _ensure_sqlite_schema(app)
+     db.create_all()
+    _ensure_sqlite_schema(app)
 
     return app
 

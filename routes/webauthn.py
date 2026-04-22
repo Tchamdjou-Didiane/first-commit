@@ -8,15 +8,16 @@ from webauthn import (
     verify_authentication_response
 )
 import secrets
+import os
 
 webauthn_bp = Blueprint("webauthn", __name__, url_prefix='/webauthn')
 
 # ========================
 # CONFIGURATION
 # ========================
-RP_ID = "localhost"
+RP_ID = os.environ.get('RENDER_EXTERNAL_HOSTNAME', 'localhost')
 RP_NAME = "Pointage App"
-ORIGIN = "http://localhost:5000"
+ORIGIN = f"https://{RP_ID}" if RP_ID != "localhost" else "http://localhost:5000"
 
 # ========================
 # INSCRIPTION (enregistrement de la clé biométrique)
